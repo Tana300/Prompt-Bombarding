@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prompt Bombarding - 100 AI Image Swarm</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font: Inter & Noto Sans Thai -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans Thai"', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: {
+                            950: '#0b0f19',
+                            900: '#111827',
+                            850: '#161e2e',
+                            800: '#1f2937',
+                            700: '#374151',
+                        },
+                        brand: {
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="bg-surface-950 text-gray-100 h-screen h-[100dvh] flex flex-col overflow-hidden antialiased selection:bg-brand-500/30 selection:text-brand-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-gray-800/80 bg-surface-900/90 backdrop-blur-md px-3 sm:px-4 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 shrink-0 z-20">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-2 truncate">
+                        Prompt Bombarding
+                        <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/20 shrink-0">100 AI Swarm</span>
+                    </h1>
+                    <p class="text-[11px] text-gray-400 hidden sm:block truncate">สร้างภาพผ่าน Cloudflare Worker • คัดเลือก Top 5 โดย 10 AI กรรมการ</p>
+                </div>
+            </div>
+
+            <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+                <button id="workerBtnMobile" title="ตั้งค่า Cloudflare Worker URL" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-surface-800 border border-emerald-500/40 text-xs font-medium text-emerald-300 transition">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span class="hidden sm:inline">Worker</span>
+                </button>
+                <button id="newChatBtnMobile" title="เริ่มใหม่ / หยุดการทำงาน" class="p-2 rounded-xl bg-surface-800 hover:bg-red-500/20 hover:text-red-400 border border-gray-700/80 text-gray-300 transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+            <div class="flex items-center gap-1.5 bg-surface-800 border border-gray-700/80 rounded-xl px-2.5 py-1.5 shrink-0" title="กำหนดจำนวน AI ที่ต้องการ (1 - 1000 ตัว)">
+                <span class="text-[11px] text-gray-400">AI:</span>
+                <input id="agentCountInput" type="number" min="1" max="1000" value="4" class="w-11 sm:w-12 bg-transparent text-xs font-semibold text-blue-400 text-center focus:outline-none">
+                <span class="text-[10px] text-gray-500">ตัว</span>
+            </div>
+
+            <div class="relative flex-1 sm:flex-none min-w-[130px]">
+                <select id="aspectRatioSelect" title="เลือกขนาดภาพ" class="w-full appearance-none bg-surface-800 hover:bg-surface-700/80 text-xs font-medium text-gray-200 pl-3 pr-7 py-2 rounded-xl border border-gray-700/80 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition cursor-pointer">
+                    <option value="1:1">1:1 (จัตุรัส)</option>
+                    <option value="16:9">16:9 (แนวนอน)</option>
+                    <option value="9:16">9:16 (แนวตั้ง)</option>
+                    <option value="4:3">4:3 (มาตรฐานแนวนอน)</option>
+                    <option value="3:4">3:4 (มาตรฐานแนวตั้ง)</option>
+                    <option value="original">ตามภาพต้นฉบับ</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <div class="relative flex-1 sm:flex-none min-w-[130px]" title="ระดับการแก้ไขภาพต้นฉบับ (ยิ่งน้อยยิ่งคงโครงเดิม)">
+                <select id="editStrengthSelect" class="w-full appearance-none bg-surface-800 hover:bg-surface-700/80 text-xs font-medium text-gray-200 pl-3 pr-7 py-2 rounded-xl border border-gray-700/80 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition cursor-pointer">
+                    <option value="0.35">แก้เบา (คงโครงมาก)</option>
+                    <option value="0.55" selected>แก้ปานกลาง</option>
+                    <option value="0.75">แก้หนัก (อิงโครงบางส่วน)</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <div class="relative flex-1 sm:flex-none min-w-[150px] sm:max-w-[240px]">
+                <select id="modelSelect" class="w-full appearance-none bg-surface-800 hover:bg-surface-700/80 text-xs font-medium text-gray-200 pl-3 pr-8 py-2 rounded-xl border border-gray-700/80 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition cursor-pointer truncate">
+                    <option value="flux-schnell">FLUX.1 Schnell (Cloudflare AI)</option>
+                    <option value="mj-v6.1">Midjourney v6.1 Style</option>
+                    <option value="mj-niji6">Midjourney Niji 6 Style</option>
+                    <option value="dalle-3">DALL·E 3 Style</option>
+                    <option value="flux-pro">FLUX.1.1 Pro Style</option>
+                    <option value="sd-3.5-large">Stable Diffusion 3.5 Style</option>
+                    <option value="ideogram-2">Ideogram 2.0 Style</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <button id="workerBtn" title="ตั้งค่า Cloudflare Worker URL" class="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700/80 border border-emerald-500/40 text-xs font-medium text-emerald-300 transition shrink-0">
+                <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span id="workerStatus">Cloudflare AI พร้อม</span>
+            </button>
+
+            <button id="newChatBtn" title="เริ่มใหม่ / หยุดการทำงาน" class="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-800 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 border border-gray-700/80 text-xs font-medium text-gray-300 transition shrink-0">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>เริ่มใหม่</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Chat Feed Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 scroll-smooth">
+        <div id="welcomeScreen" class="max-w-3xl mx-auto py-8 sm:py-16 text-center space-y-5 sm:space-y-6">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-blue-500/30">
+                <i data-lucide="zap" class="w-7 h-7 sm:w-8 sm:h-8 text-white"></i>
+            </div>
+            <div class="space-y-2 px-2">
+                <h2 class="text-xl sm:text-3xl font-bold text-white tracking-tight">
+                    ยินดีต้อนรับสู่ <span class="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Prompt Bombarding</span>
+                </h2>
+                <p class="text-xs sm:text-base text-gray-400 max-w-xl mx-auto leading-relaxed">
+                    พิมพ์คำสั่งเพื่อปล่อย <strong class="text-gray-200">AI Swarm</strong> สร้างภาพหรือแก้ไขภาพต้นฉบับผ่าน Cloudflare Worker โดยไม่ต้องใส่ Gemini API Key ในหน้าเว็บ
+                </p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2 pt-1 px-2">
+                <button class="suggestion-btn px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-gray-800 text-xs text-gray-300 transition text-left">
+                    🌆 เมืองไซเบอร์พังก์กรุงเทพในอนาคต ฝนตกนีออน
+                </button>
+                <button class="suggestion-btn px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-gray-800 text-xs text-gray-300 transition text-left">
+                    🐱 แมวนักบินอวกาศน่ารักในยานที่เต็มไปด้วยต้นไม้
+                </button>
+                <button class="suggestion-btn px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-gray-800 text-xs text-gray-300 transition text-left">
+                    ☕ ร้านกาแฟมินิมอลริมทะเลตอนพระอาทิตย์ตก
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Stop / Progress Banner -->
+    <div id="statusBanner" class="hidden px-3 sm:px-4 py-2 bg-surface-900/95 border-t border-gray-800 flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping shrink-0"></div>
+            <div class="text-[11px] sm:text-xs text-gray-300 truncate" id="statusText">กำลังสั่งงาน AI...</div>
+            <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-800 border border-gray-700 text-[10px] sm:text-[11px] font-mono text-amber-400 shrink-0">
+                <i data-lucide="timer" class="w-3 h-3"></i>
+                <span id="liveTimer">00:00</span>
+            </div>
+            <div class="hidden md:block flex-1 max-w-xs h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+        <button id="stopBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-400 text-[11px] sm:text-xs font-medium flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="square" class="w-3 h-3 fill-current"></i>
+            <span>หยุด</span>
+        </button>
+    </div>
+
+    <!-- Bottom Input Area -->
+    <footer class="p-2.5 sm:p-4 bg-surface-950 border-t border-gray-800/60 shrink-0">
+        <div class="max-w-4xl mx-auto">
+            <div id="imagePreviewContainer" class="hidden mb-2 flex items-center gap-2">
+                <div class="relative inline-block group">
+                    <img id="imagePreview" src="" alt="Reference" class="h-14 w-14 sm:h-16 sm:w-16 object-cover rounded-xl border border-gray-700">
+                    <button id="removeImageBtn" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+                <span class="text-xs text-gray-400">แนบรูปภาพอ้างอิงแล้ว (ระบบจะส่งไปให้ Worker แก้ไขตามระดับที่เลือก)</span>
+            </div>
+
+            <div class="relative flex items-end gap-1.5 sm:gap-2 bg-surface-900 border border-gray-700/80 focus-within:border-brand-500/70 focus-within:ring-2 focus-within:ring-brand-500/20 rounded-2xl p-1.5 sm:p-2 shadow-xl transition">
+                <input type="file" id="imageInput" accept="image/*" class="hidden">
+                <button id="uploadBtn" title="อัปโหลดรูปภาพอ้างอิง" class="p-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-surface-800 transition shrink-0">
+                    <i data-lucide="image-plus" class="w-5 h-5"></i>
+                </button>
+
+                <textarea id="promptInput" rows="1" placeholder="พิมพ์คำสั่งสร้างภาพหรือแก้ไขรูป..." class="flex-1 bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none focus:outline-none py-2.5 px-1 max-h-32 sm:max-h-36 overflow-y-auto leading-relaxed"></textarea>
+
+                <button id="sendBtn" class="p-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:bg-gray-800 disabled:text-gray-500 text-white transition shrink-0 shadow-lg shadow-blue-600/20">
+                    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-between mt-1.5 sm:mt-2 px-1 text-[10px] sm:text-[11px] text-gray-500">
+                <span>AI Swarm: <strong id="footerAgentCount" class="text-gray-400">4 Generators</strong> • <strong class="text-gray-400">10 Judges</strong></span>
+                <span class="hidden sm:inline">Enter ส่ง • Shift + Enter ขึ้นบรรทัดใหม่</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cloudflare Worker Settings Modal -->
+    <div id="workerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-surface-900 border border-gray-700/80 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                        <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">ตั้งค่า Cloudflare Worker URL</h3>
+                        <p class="text-[11px] text-gray-400">ตัวกลางเรียก Workers AI (เก็บใน localStorage)</p>
+                    </div>
+                </div>
+                <button id="closeWorkerModalBtn" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-surface-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="space-y-1.5">
+                    <label for="workerUrlInput" class="block text-xs font-medium text-gray-300">Worker Endpoint URL</label>
+                    <input id="workerUrlInput" type="url" placeholder="https://prompt-bombarding-api.box95164.workers.dev" class="w-full bg-surface-950 border border-gray-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-gray-100 placeholder-gray-600 focus:outline-none">
+                </div>
+                <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-2 pt-2">
+                    <button id="resetWorkerUrlBtn" type="button" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-gray-300 text-xs font-medium transition">
+                        ใช้ค่าเริ่มต้น
+                    </button>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button id="cancelWorkerBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-gray-200 text-xs font-medium transition">
+                            ยกเลิก
+                        </button>
+                        <button id="saveWorkerBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">
+                            บันทึก
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex flex-col">
+        <div class="flex items-center justify-between px-3 sm:px-4 py-3 border-b border-gray-800/80">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span id="lightboxBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30">AI #1</span>
+                <span id="lightboxCounter" class="text-xs text-gray-400">1 / 1</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <a id="lightboxDownload" href="#" download="prompt-bombarding.png" class="p-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-gray-200 transition" title="ดาวน์โหลดภาพ">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </a>
+                <button id="closeLightboxBtn" class="p-2 rounded-lg bg-surface-800 hover:bg-red-500/20 hover:text-red-400 text-gray-200 transition" title="ปิด (Esc)">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 relative flex items-center justify-center p-3 sm:p-6 overflow-hidden">
+            <button id="prevImgBtn" class="absolute left-2 sm:left-6 p-2.5 sm:p-3 rounded-full bg-surface-900/80 hover:bg-surface-800 border border-gray-700 text-white shadow-xl transition z-10">
+                <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+            </button>
+            <img id="lightboxImg" src="" alt="Preview" class="max-h-full max-w-full object-contain rounded-xl shadow-2xl">
+            <button id="nextImgBtn" class="absolute right-2 sm:right-6 p-2.5 sm:p-3 rounded-full bg-surface-900/80 hover:bg-surface-800 border border-gray-700 text-white shadow-xl transition z-10">
+                <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+            </button>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-800/80 text-center text-[11px] sm:text-xs text-gray-400">
+            <span id="lightboxStyle" class="text-gray-200 font-medium"></span>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-4 right-4 left-4 sm:left-auto z-[60] hidden px-4 py-2.5 rounded-xl bg-surface-800 border border-gray-700 text-xs text-gray-100 shadow-2xl flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-blue-400 shrink-0"></i>
+        <span id="toastMsg" class="truncate"></span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const WORKER_URL_DEFAULT = 'https://prompt-bombarding-api.box95164.workers.dev';
+        const STORAGE_KEY = 'CF_WORKER_URL';
+
+        const state = {
+            isRunning: false,
+            abortController: null,
+            referenceImage: null,
+            currentRunImages: [],
+            lightboxIndex: -1,
+            completedCount: 0,
+            totalAgents: 4,
+            startTime: null,
+            timerInterval: null
+        };
+
+        const AGENT_VARIATIONS = [
+            "ultra photorealistic, 85mm lens", "cinematic lighting, anamorphic", "golden hour sunlight, warm tones",
+            "neon cyberpunk glow, rainy reflections", "minimalist architectural composition", "dramatic chiaroscuro lighting",
+            "soft pastel aesthetic, dreamy bokeh", "macro detail, shallow depth of field", "aerial drone view, wide angle",
+            "vintage 35mm film grain, Kodak Portra", "studio editorial photography", "hyper-detailed digital concept art",
+            "epic fantasy atmosphere, volumetric fog", "clean Scandinavian design, natural light", "moody dark aesthetic, rim lighting",
+            "vibrant pop art color palette", "watercolor and ink illustration", "sleek futuristic sci-fi aesthetic",
+            "isometric 3D miniature render", "studio Ghibli inspired hand-painted style"
+        ];
+
+        const AI_JUDGES = [
+            "กรรมการ #1 (องค์ประกอบ)", "กรรมการ #2 (แสงและเงา)", "กรรมการ #3 (รายละเอียด)",
+            "กรรมการ #4 (ความคิดสร้างสรรค์)", "กรรมการ #5 (อารมณ์ภาพ)", "กรรมการ #6 (สีสัน)",
+            "กรรมการ #7 (ความตรงกับ Prompt)", "กรรมการ #8 (ศิลปะ)", "กรรมการ #9 (มุมกล้อง)", "กรรมการ #10 (ภาพรวม)"
+        ];
+
+        const chatContainer = document.getElementById('chatContainer');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const promptInput = document.getElementById('promptInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+        const modelSelect = document.getElementById('modelSelect');
+        const aspectRatioSelect = document.getElementById('aspectRatioSelect');
+        const editStrengthSelect = document.getElementById('editStrengthSelect');
+        const agentCountInput = document.getElementById('agentCountInput');
+        const footerAgentCount = document.getElementById('footerAgentCount');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const newChatBtnMobile = document.getElementById('newChatBtnMobile');
+        const statusBanner = document.getElementById('statusBanner');
+        const statusText = document.getElementById('statusText');
+        const liveTimer = document.getElementById('liveTimer');
+        const progressBar = document.getElementById('progressBar');
+        const stopBtn = document.getElementById('stopBtn');
+        const lightboxModal = document.getElementById('lightboxModal');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxBadge = document.getElementById('lightboxBadge');
+        const lightboxCounter = document.getElementById('lightboxCounter');
+        const lightboxStyle = document.getElementById('lightboxStyle');
+        const lightboxDownload = document.getElementById('lightboxDownload');
+        const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+        const prevImgBtn = document.getElementById('prevImgBtn');
+        const nextImgBtn = document.getElementById('nextImgBtn');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+
+        const workerModal = document.getElementById('workerModal');
+        const workerUrlInput = document.getElementById('workerUrlInput');
+        const workerBtn = document.getElementById('workerBtn');
+        const workerBtnMobile = document.getElementById('workerBtnMobile');
+        const workerStatus = document.getElementById('workerStatus');
+        const closeWorkerModalBtn = document.getElementById('closeWorkerModalBtn');
+        const cancelWorkerBtn = document.getElementById('cancelWorkerBtn');
+        const saveWorkerBtn = document.getElementById('saveWorkerBtn');
+        const resetWorkerUrlBtn = document.getElementById('resetWorkerUrlBtn');
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        function getWorkerUrl() {
+            const saved = (localStorage.getItem(STORAGE_KEY) || WORKER_URL_DEFAULT).trim();
+            return saved.replace(/\/+$/, '');
+        }
+
+        function updateWorkerUI() {
+            const url = getWorkerUrl();
+            workerStatus.textContent = url === WORKER_URL_DEFAULT ? 'Cloudflare AI พร้อม' : 'Custom Worker';
+        }
+
+        function openWorkerModal() {
+            workerUrlInput.value = getWorkerUrl();
+            workerModal.classList.remove('hidden');
+        }
+
+        function closeWorkerModal() {
+            workerModal.classList.add('hidden');
+        }
+
+        workerBtn.addEventListener('click', openWorkerModal);
+        workerBtnMobile.addEventListener('click', openWorkerModal);
+        closeWorkerModalBtn.addEventListener('click', closeWorkerModal);
+        cancelWorkerBtn.addEventListener('click', closeWorkerModal);
+        workerModal.addEventListener('click', (e) => {
+            if (e.target === workerModal) closeWorkerModal();
+        });
+
+        saveWorkerBtn.addEventListener('click', () => {
+            const val = workerUrlInput.value.trim().replace(/\/+$/, '');
+            if (!val) {
+                showToast('กรุณากรอก Worker URL');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY, val);
+            updateWorkerUI();
+            closeWorkerModal();
+            showToast('บันทึก Worker URL แล้ว');
+        });
+
+        resetWorkerUrlBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            workerUrlInput.value = WORKER_URL_DEFAULT;
+            updateWorkerUI();
+            showToast('คืนค่า Worker URL เริ่มต้นแล้ว');
+        });
+
+        updateWorkerUI();
+
+        function getValidAgentCount() {
+            let val = parseInt(agentCountInput.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 1000) val = 1000;
+            agentCountInput.value = val;
+            footerAgentCount.textContent = `${val} Generators`;
+            return val;
+        }
+
+        agentCountInput.addEventListener('change', getValidAgentCount);
+        agentCountInput.addEventListener('input', () => {
+            const val = parseInt(agentCountInput.value, 10);
+            if (!isNaN(val) && val >= 1 && val <= 1000) {
+                footerAgentCount.textContent = `${val} Generators`;
+            }
+        });
+
+        promptInput.addEventListener('input', () => {
+            promptInput.style.height = 'auto';
+            promptInput.style.height = Math.min(promptInput.scrollHeight, 144) + 'px';
+        });
+
+        promptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        sendBtn.addEventListener('click', handleSend);
+
+        document.querySelectorAll('.suggestion-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                promptInput.value = btn.textContent.trim();
+                promptInput.focus();
+                handleSend();
+            });
+        });
+
+        function formatElapsed(ms, verbose = false) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            if (verbose) return mins > 0 ? `${mins} นาที ${secs} วินาที` : `${secs} วินาที`;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function startTimer(swarmTimerEl) {
+            stopTimer();
+            state.startTime = Date.now();
+            liveTimer.textContent = '00:00';
+            if (swarmTimerEl) swarmTimerEl.textContent = '00:00';
+            state.timerInterval = setInterval(() => {
+                const formatted = formatElapsed(Date.now() - state.startTime, false);
+                liveTimer.textContent = formatted;
+                if (swarmTimerEl) swarmTimerEl.textContent = formatted;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        uploadBtn.addEventListener('click', () => imageInput.click());
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const dataUrl = reader.result;
+                const base64Data = dataUrl.split(',')[1] || '';
+                state.referenceImage = {
+                    dataUrl,
+                    base64: base64Data,
+                    mimeType: file.type || 'image/jpeg'
+                };
+                imagePreview.src = dataUrl;
+                imagePreviewContainer.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+            imageInput.value = '';
+        });
+
+        removeImageBtn.addEventListener('click', () => {
+            state.referenceImage = null;
+            imagePreviewContainer.classList.add('hidden');
+        });
+
+        function abortCurrentRun() {
+            stopTimer();
+            if (state.abortController) {
+                state.abortController.abort();
+                state.abortController = null;
+            }
+            state.isRunning = false;
+            statusBanner.classList.add('hidden');
+            sendBtn.disabled = false;
+        }
+
+        function resetChat() {
+            abortCurrentRun();
+            state.currentRunImages = [];
+            state.referenceImage = null;
+            imagePreviewContainer.classList.add('hidden');
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            Array.from(chatContainer.children).forEach(child => {
+                if (child.id !== 'welcomeScreen') child.remove();
+            });
+            welcomeScreen.classList.remove('hidden');
+        }
+
+        stopBtn.addEventListener('click', () => {
+            abortCurrentRun();
+            showToast('หยุดการทำงานของ AI แล้ว');
+        });
+        newChatBtn.addEventListener('click', resetChat);
+        newChatBtnMobile.addEventListener('click', resetChat);
+
+        function openLightbox(index) {
+            if (index < 0 || index >= state.currentRunImages.length) return;
+            state.lightboxIndex = index;
+            const item = state.currentRunImages[index];
+            lightboxImg.src = item.url;
+            lightboxBadge.textContent = `AI #${item.agentIndex + 1}`;
+            lightboxCounter.textContent = `${index + 1} / ${state.currentRunImages.length}`;
+            lightboxStyle.textContent = item.styleTag;
+            lightboxDownload.href = item.url;
+            lightboxModal.classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            lightboxModal.classList.add('hidden');
+            state.lightboxIndex = -1;
+        }
+
+        function showPrevImage() {
+            if (state.currentRunImages.length === 0) return;
+            openLightbox((state.lightboxIndex - 1 + state.currentRunImages.length) % state.currentRunImages.length);
+        }
+
+        function showNextImage() {
+            if (state.currentRunImages.length === 0) return;
+            openLightbox((state.lightboxIndex + 1) % state.currentRunImages.length);
+        }
+
+        closeLightboxBtn.addEventListener('click', closeLightbox);
+        prevImgBtn.addEventListener('click', showPrevImage);
+        nextImgBtn.addEventListener('click', showNextImage);
+        lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) closeLightbox(); });
+        window.addEventListener('keydown', (e) => {
+            if (lightboxModal.classList.contains('hidden')) return;
+            if (e.key === 'ArrowLeft') showPrevImage();
+            else if (e.key === 'ArrowRight') showNextImage();
+            else if (e.key === 'Escape') closeLightbox();
+        });
+
+        function getModelConfig() {
+            const val = modelSelect.value;
+            const label = modelSelect.options[modelSelect.selectedIndex]?.textContent.trim() || val;
+            const styleMap = {
+                'mj-v6.1': 'Midjourney v6.1 cinematic photorealistic style, ',
+                'mj-niji6': 'Midjourney Niji 6 anime illustration style, ',
+                'dalle-3': 'DALL-E 3 rich creative detailed digital art, ',
+                'flux-pro': 'FLUX.1.1 Pro ultra photorealistic editorial photography, ',
+                'sd-3.5-large': 'Stable Diffusion 3.5 detailed masterpiece, ',
+                'ideogram-2': 'Ideogram 2.0 sleek graphic design aesthetic, '
+            };
+            return { stylePrefix: styleMap[val] || '', label };
+        }
+
+        async function fetchWithRetry(url, options, signal, retries = 2) {
+            for (let i = 0; i < retries; i++) {
+                if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+                try {
+                    const response = await fetch(url, { ...options, signal });
+                    if (!response.ok) {
+                        let detail = `HTTP ${response.status}`;
+                        try {
+                            const errJson = await response.json();
+                            if (errJson?.error) detail = `${detail}: ${errJson.error}`;
+                        } catch (_) {}
+                        throw new Error(detail);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (err.name === 'AbortError' || i === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, 1000 * (i + 1)));
+                }
+            }
+        }
+
+        async function generateSingleImage(agentIndex, basePrompt, modelConfig, workerUrl, refImage, strength, signal) {
+            const styleTag = AGENT_VARIATIONS[agentIndex % AGENT_VARIATIONS.length];
+            const fullPrompt = `${modelConfig.stylePrefix}${basePrompt}, ${styleTag}`;
+
+            const payload = {
+                prompt: fullPrompt,
+                ...(refImage ? {
+                    image: refImage.base64,
+                    mimeType: refImage.mimeType,
+                    strength
+                } : {})
+            };
+
+            const data = await fetchWithRetry(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }, signal);
+
+            if (!data?.image) {
+                throw new Error(data?.error || 'Worker ไม่ได้ส่งรูปภาพกลับมา');
+            }
+
+            const url = data.image.startsWith('data:')
+                ? data.image
+                : `data:image/jpeg;base64,${data.image}`;
+
+            return { agentIndex, url, styleTag, prompt: fullPrompt };
+        }
+
+        function renderTop5Summary(basePrompt, images, judgeContainer) {
+            if (images.length === 0) {
+                judgeContainer.innerHTML = `<p class="text-xs text-red-400">ไม่มีรูปที่สร้างสำเร็จ ตรวจว่าใน Cloudflare Worker ผูก Binding ชื่อ AI และกด Deploy แล้วหรือยัง</p>`;
+                return;
+            }
+
+            const picks = images.slice(0, Math.min(images.length, 5));
+            const cardsHtml = picks.map((img, idx) => {
+                const rank = idx + 1;
+                const imgIdx = state.currentRunImages.indexOf(img);
+                const judgeLabel = AI_JUDGES[idx % AI_JUDGES.length];
+                return `
+                    <div class="bg-surface-900 border border-gray-700/80 rounded-2xl p-3 flex flex-col sm:flex-row gap-3 items-start hover:border-brand-500/50 transition cursor-pointer" onclick="openLightbox(${imgIdx})">
+                        <div class="relative w-full sm:w-24 h-40 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-surface-800">
+                            <img src="${img.url}" alt="Top ${rank}" class="w-full h-full object-cover">
+                            <div class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-blue-500 text-white font-bold text-xs flex items-center justify-center shadow">#${rank}</div>
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-1 w-full">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-white">อันดับ ${rank} • AI #${img.agentIndex + 1}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${judgeLabel}</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 truncate">${img.styleTag}</p>
+                            <p class="text-xs text-gray-200 leading-relaxed">สร้างสำเร็จผ่าน Cloudflare Worker สำหรับหัวข้อ "${basePrompt}"</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            judgeContainer.innerHTML = `
+                <div class="space-y-3">
+                    <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-100">
+                        สรุป Top ${picks.length} จากรูปที่สร้างสำเร็จ ${images.length} รูป (คลิกที่การ์ดเพื่อเปิดดูภาพขยาย)
+                    </div>
+                    <div class="grid grid-cols-1 gap-2.5">${cardsHtml}</div>
+                </div>
+            `;
+        }
+
+        async function handleSend() {
+            const promptText = promptInput.value.trim();
+            if (!promptText) return;
+
+            if (state.isRunning) abortCurrentRun();
+
+            welcomeScreen.classList.add('hidden');
+            const modelConfig = getModelConfig();
+            const workerUrl = getWorkerUrl();
+            const refImageCopy = state.referenceImage ? { ...state.referenceImage } : null;
+            const editStrength = parseFloat(editStrengthSelect.value) || 0.55;
+
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+
+            state.totalAgents = getValidAgentCount();
+            state.isRunning = true;
+            state.currentRunImages = [];
+            state.completedCount = 0;
+            state.abortController = new AbortController();
+            const signal = state.abortController.signal;
+            const targetAgents = state.totalAgents;
+
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'max-w-4xl mx-auto flex justify-end';
+            userMsgDiv.innerHTML = `
+                <div class="max-w-[90%] sm:max-w-2xl bg-surface-800 border border-gray-700/80 rounded-2xl rounded-tr-sm px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-gray-100 shadow-lg space-y-2">
+                    ${refImageCopy ? `<img src="${refImageCopy.dataUrl}" class="h-24 w-auto rounded-lg border border-gray-600 object-cover">` : ''}
+                    <p class="whitespace-pre-wrap leading-relaxed break-words">${promptText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+                    <div class="text-[10px] text-gray-400 pt-1 border-t border-gray-700/50 flex flex-wrap gap-x-3">
+                        <span>โมเดล: ${modelConfig.label}</span>
+                        <span>ขนาด: ${aspectRatioSelect.value}</span>
+                        ${refImageCopy ? `<span>โหมดแก้รูป (strength: ${editStrength})</span>` : ''}
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(userMsgDiv);
+
+            const swarmDiv = document.createElement('div');
+            swarmDiv.className = 'max-w-5xl mx-auto space-y-4';
+            const gridId = 'grid-' + Date.now();
+            const judgeId = 'judge-' + Date.now();
+            const countId = 'count-' + Date.now();
+            const timerId = 'timer-' + Date.now();
+
+            swarmDiv.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="flex-1 min-w-0 w-full space-y-3 sm:space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-semibold text-white">Prompt Bombarding Swarm (${targetAgents} AI)</span>
+                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                <span id="${timerId}" class="text-[11px] sm:text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-surface-800 border border-gray-700 text-amber-400">00:00</span>
+                                <span id="${countId}" class="text-[11px] sm:text-xs font-medium px-2.5 py-1 rounded-full bg-surface-800 border border-gray-700 text-blue-400">เสร็จแล้ว 0 / ${targetAgents}</span>
+                            </div>
+                        </div>
+                        <div id="${gridId}" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5"></div>
+                        <div id="${judgeId}" class="p-3.5 sm:p-4 rounded-2xl bg-surface-900/70 border border-gray-800 text-xs text-gray-400">รอสร้างรูปภาพให้เสร็จก่อน...</div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(swarmDiv);
+            lucide.createIcons();
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            const gridEl = document.getElementById(gridId);
+            const judgeEl = document.getElementById(judgeId);
+            const countEl = document.getElementById(countId);
+            const swarmTimerEl = document.getElementById(timerId);
+
+            startTimer(swarmTimerEl);
+            statusBanner.classList.remove('hidden');
+            statusText.textContent = refImageCopy
+                ? `กำลังแก้ไขภาพต้นฉบับผ่าน Worker (${targetAgents} AI)...`
+                : `กำลังสร้างภาพผ่าน Cloudflare Worker (${targetAgents} AI)...`;
+            progressBar.style.width = '0%';
+
+            const CONCURRENCY = Math.min(3, targetAgents);
+            let nextIndex = 0;
+            let successCount = 0;
+            let failCount = 0;
+
+            async function worker() {
+                while (nextIndex < targetAgents && !signal.aborted) {
+                    const currentIdx = nextIndex++;
+                    try {
+                        const result = await generateSingleImage(currentIdx, promptText, modelConfig, workerUrl, refImageCopy, editStrength, signal);
+                        if (signal.aborted) break;
+
+                        const arrayIndex = state.currentRunImages.push(result) - 1;
+                        successCount++;
+                        state.completedCount++;
+
+                        countEl.textContent = `สำเร็จ ${successCount} • ล้มเหลว ${failCount} (${state.completedCount}/${targetAgents})`;
+                        progressBar.style.width = `${Math.round((state.completedCount / targetAgents) * 100)}%`;
+
+                        const tile = document.createElement('div');
+                        tile.className = 'group relative aspect-square rounded-xl overflow-hidden bg-surface-850 border border-gray-800 hover:border-brand-500 cursor-pointer transition-all';
+                        tile.innerHTML = `<img src="${result.url}" alt="AI #${currentIdx + 1}" class="w-full h-full object-cover" loading="lazy">`;
+                        tile.addEventListener('click', () => openLightbox(arrayIndex));
+                        gridEl.appendChild(tile);
+                    } catch (err) {
+                        if (err.name === 'AbortError') break;
+                        failCount++;
+                        state.completedCount++;
+
+                        countEl.textContent = `สำเร็จ ${successCount} • ล้มเหลว ${failCount} (${state.completedCount}/${targetAgents})`;
+                        progressBar.style.width = `${Math.round((state.completedCount / targetAgents) * 100)}%`;
+
+                        const errTile = document.createElement('div');
+                        errTile.className = 'relative aspect-square rounded-xl overflow-hidden bg-red-950/30 border border-red-900/50 flex flex-col items-center justify-center p-2 text-center';
+                        errTile.innerHTML = `
+                            <i data-lucide="alert-circle" class="w-5 h-5 text-red-400 mb-1"></i>
+                            <span class="text-[11px] font-semibold text-red-300">AI #${currentIdx + 1}</span>
+                            <span class="text-[10px] text-red-400/90 line-clamp-4 mt-1 break-words">${(err.message || 'สร้างไม่สำเร็จ').replace(/</g, '&lt;')}</span>
+                        `;
+                        gridEl.appendChild(errTile);
+                        lucide.createIcons();
+                    }
+                }
+            }
+
+            await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+
+            if (!signal.aborted) {
+                renderTop5Summary(promptText, state.currentRunImages, judgeEl);
+                stopTimer();
+                const totalTimeText = formatElapsed(Date.now() - state.startTime, true);
+                swarmTimerEl.textContent = `ใช้เวลาทั้งหมด ${totalTimeText}`;
+                swarmTimerEl.classList.replace('text-amber-400', 'text-emerald-400');
+                statusBanner.classList.add('hidden');
+                state.isRunning = false;
+                showToast(`เสร็จสมบูรณ์! ใช้เวลาทั้งหมด ${totalTimeText}`);
+            }
+        }
+    </script>
+</body>
+</html>
