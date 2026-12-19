@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniPedia - สารานุกรมอัจฉริยะ</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย (Sarabun & Kanit) และ Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                        heading: ['Kanit', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* สไตล์เพิ่มเติมสำหรับแอนิเมชันและ Scrollbar */
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Kanit', 'Inter', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* ตกแต่ง Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* การจัดรูปแบบเนื้อหาบทความ */
+        .article-content h3 {
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .article-content p {
+            margin-bottom: 1rem;
+            line-height: 1.8;
+        }
+        .article-content ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .article-content li {
+            margin-bottom: 0.4rem;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- แถบนำทางด้านบน (Navbar) -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- โลโก้กลับหน้าแรก -->
+            <button onclick="showHome()" class="flex items-center gap-2.5 group focus:outline-none">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                    <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                </div>
+                <div class="text-left">
+                    <span class="font-heading font-bold text-xl tracking-tight text-slate-900 dark:text-white block leading-none">OmniPedia</span>
+                    <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 tracking-wide">สารานุกรมอัจฉริยะ</span>
+                </div>
+            </button>
+
+            <!-- ปุ่มเครื่องมือด้านขวา -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleHistoryModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="ประวัติการค้นหา">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">ประวัติ</span>
+                </button>
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="สลับโหมดมืด/สว่าง">
+                    <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+        <!-- ส่วนค้นหา (Hero & Search Section) -->
+        <section id="search-section" class="text-center max-w-3xl mx-auto transition-all duration-300">
+            <h1 id="hero-title" class="text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white mb-4 leading-tight">
+                ค้นหาความรู้ <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">ทุกอย่างบนโลก</span>
+            </h1>
+            <p id="hero-subtitle" class="text-slate-600 dark:text-slate-400 text-base sm:text-lg mb-8">
+                พิมพ์คำถาม ชื่อบุคคล เหตุการณ์ทางประวัติศาสตร์ วิทยาศาสตร์ หรือเรื่องที่คุณอยากรู้ ระบบจะสรุปสารานุกรมให้คุณทันที
+            </p>
+
+            <!-- ฟอร์มค้นหา -->
+            <form onsubmit="handleSearch(event)" class="relative flex items-center w-full shadow-lg shadow-indigo-500/10 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 transition-all p-1.5">
+                <div class="pl-3.5 text-slate-400">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                </div>
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="ค้นหาอะไรก็ได้ เช่น หลุมดำ, กรุงศรีอยุธยา, ปัญญาประดิษฐ์..." 
+                    class="w-full py-3 px-3 bg-transparent text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none text-base sm:text-lg"
+                    autocomplete="off"
+                >
+                <button 
+                    type="button" 
+                    id="clear-btn" 
+                    onclick="clearSearch()" 
+                    class="hidden p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    title="ล้างคำค้นหา"
+                >
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <button 
+                    type="submit" 
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-medium px-6 py-3 rounded-xl transition-all flex items-center gap-2 shrink-0 shadow-sm active:scale-95"
+                >
+                    <span>ค้นหา</span>
+                </button>
+            </form>
+
+            <!-- คำค้นหายอดนิยม (Quick Tags) -->
+            <div id="quick-tags" class="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">แนะนำ:</span>
+                <button onclick="searchTopic('ระบบสุริยะ')" class="text-xs sm:text-sm px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">🪐 ระบบสุริยะ</button>
+                <button onclick="searchTopic('ประวัติศาสตร์ไทย')" class="text-xs sm:text-sm px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">🏛️ ประวัติศาสตร์ไทย</button>
+                <button onclick="searchTopic('ปัญญาประดิษฐ์ (AI)')" class="text-xs sm:text-sm px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">🤖 ปัญญาประดิษฐ์</button>
+                <button onclick="searchTopic('พีระมิดแห่งกิซา')" class="text-xs sm:text-sm px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">🔺 พีระมิดแห่งกิซา</button>
+            </div>
+        </section>
+
+        <!-- หน้าแรก: หมวดหมู่ความรู้ (Categories View) -->
+        <section id="home-view" class="mt-12 sm:mt-16 fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="compass" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
+                    สำรวจตามหมวดหมู่
+                </h2>
+                <span class="text-sm text-slate-500 dark:text-slate-400">คลิกเพื่อค้นหาหัวข้อยอดนิยม</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <!-- การ์ดหมวดหมู่ 1 -->
+                <div onclick="searchTopic('วิทยาศาสตร์และฟิสิกส์ควอนตัม')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="atom" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">วิทยาศาสตร์และธรรมชาติ</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">ฟิสิกส์ เคมี ชีววิทยา กฎของธรรมชาติ และปรากฏการณ์ทางวิทยาศาสตร์ที่น่าทึ่ง</p>
+                </div>
+
+                <!-- การ์ดหมวดหมู่ 2 -->
+                <div onclick="searchTopic('ประวัติศาสตร์โลกและอารยธรรมโบราณ')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-amber-500/50 hover:shadow-xl hover:shadow-amber-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="landmark" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">ประวัติศาสตร์และวัฒนธรรม</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">อารยธรรมโบราณ สงครามโลก บุคคลสำคัญ และการเปลี่ยนแปลงของมนุษยชาติ</p>
+                </div>
+
+                <!-- การ์ดหมวดหมู่ 3 -->
+                <div onclick="searchTopic('เทคโนโลยีแห่งอนาคตและคอมพิวเตอร์')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="cpu" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">เทคโนโลยีและนวัตกรรม</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">ปัญญาประดิษฐ์ การเขียนโปรแกรม วิทยาการหุ่นยนต์ และสิ่งประดิษฐ์เปลี่ยนโลก</p>
+                </div>
+
+                <!-- การ์ดหมวดหมู่ 4 -->
+                <div onclick="searchTopic('ภูมิศาสตร์โลกและเจ็ดสิ่งมหัศจรรย์')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="globe-2" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">ภูมิศาสตร์และประเทศ</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">ข้อมูลประเทศ ทวีป มหาสมุทร ระบบนิเวศ และสถานที่สำคัญรอบโลก</p>
+                </div>
+
+                <!-- การ์ดหมวดหมู่ 5 -->
+                <div onclick="searchTopic('ดาราศาสตร์ หลุมดำ และเอกภพ')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-purple-500/50 hover:shadow-xl hover:shadow-purple-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">อวกาศและดาราศาสตร์</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">ดาวเคราะห์ กาแล็กซี หลุมดำ การสำรวจอวกาศ และความลับของจักรวาล</p>
+                </div>
+
+                <!-- การ์ดหมวดหมู่ 6 -->
+                <div onclick="searchTopic('ศิลปะ ดนตรี และปรัชญาคลาสสิก')" class="cursor-pointer group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-rose-500/50 hover:shadow-xl hover:shadow-rose-500/5 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="palette" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5">ศิลปะ ปรัชญา และวรรณกรรม</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">ผลงานศิลปะระดับโลก แนวคิดทางปรัชญา ดนตรี และวรรณกรรมชิ้นเอก</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- สถานะกำลังโหลด (Loading Skeleton) -->
+        <section id="loading-view" class="hidden max-w-4xl mx-auto mt-10 fade-in">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div class="flex items-center gap-3 text-indigo-600 dark:text-indigo-400 mb-6">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
+                    <span class="font-heading font-medium text-lg">กำลังค้นหาและเรียบเรียงข้อมูลสารานุกรม...</span>
+                </div>
+                <div class="space-y-4 animate-pulse">
+                    <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded-lg w-2/3"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/4 mb-6"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-full"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-11/12"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-4/5"></div>
+                    <div class="pt-4 h-6 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-full"></div>
+                    <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-5/6"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- หน้าแสดงผลบทความ (Article View) -->
+        <section id="article-view" class="hidden max-w-4xl mx-auto mt-10 fade-in">
+            <div class="mb-4 flex items-center justify-between">
+                <button onclick="showHome()" class="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    กลับไปหน้าแรก
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyArticle()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span id="copy-text">คัดลอกบทความ</span>
+                    </button>
+                </div>
+            </div>
+
+            <article class="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <!-- ส่วนหัวบทความ -->
+                <div class="border-b border-slate-200 dark:border-slate-700 pb-6 mb-6">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold mb-3">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        บทความสารานุกรมเชิงลึก
+                    </div>
+                    <h2 id="article-title" class="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-tight"></h2>
+                </div>
+
+                <!-- แกลเลอรีรูปภาพประกอบ 3 รูป -->
+                <div id="article-images-section" class="mb-8">
+                    <div class="flex items-center gap-2 text-sm font-heading font-semibold text-slate-500 dark:text-slate-400 mb-3">
+                        <i data-lucide="images" class="w-4 h-4 text-indigo-500"></i>
+                        <span>ภาพประกอบบทความ</span>
+                    </div>
+                    <div id="article-images-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- รูปภาพ 3 รูปหรือสถานะโหลดจะถูกสร้างด้วย JS -->
+                    </div>
+                </div>
+
+                <!-- เนื้อหาบทความ -->
+                <div id="article-content" class="article-content text-slate-700 dark:text-slate-300 text-base sm:text-lg"></div>
+
+                <!-- แหล่งอ้างอิงจาก Google Search -->
+                <div id="sources-section" class="hidden mt-8 pt-6 border-t border-slate-200 dark:border-slate-700">
+                    <h4 class="font-heading font-semibold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                        แหล่งข้อมูลอ้างอิง
+                    </h4>
+                    <div id="sources-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </article>
+        </section>
+
+        <!-- หน้าแสดงข้อผิดพลาด (Error View) -->
+        <section id="error-view" class="hidden max-w-2xl mx-auto mt-10 text-center fade-in">
+            <div class="bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/50 rounded-3xl p-8">
+                <div class="w-14 h-14 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="alert-circle" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">ไม่พบข้อมูลหรือเกิดข้อผิดพลาด</h3>
+                <p id="error-message" class="text-slate-600 dark:text-slate-400 mb-6">ไม่สามารถเชื่อมต่อกับระบบค้นหาได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง</p>
+                <button onclick="showHome()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition-colors">กลับหน้าแรก</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- หน้าต่างประวัติการค้นหา (Modal) -->
+    <div id="history-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                    ประวัติการค้นหา
+                </h3>
+                <button onclick="toggleHistoryModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="history-list" class="p-4 max-h-80 overflow-y-auto space-y-2">
+                <!-- รายการประวัติจะถูกเติมด้วย JS -->
+            </div>
+            <div class="px-6 py-3 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+                <button onclick="clearHistory()" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">ล้างประวัติทั้งหมด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+        <p>© 2026 OmniPedia — สารานุกรมอัจฉริยะเพื่อการเรียนรู้ ขับเคลื่อนด้วย Gemini AI & Google Search</p>
+    </footer>
+
+    <script>
+        // เริ่มต้นใช้งานไอคอน Lucide
+        lucide.createIcons();
+
+        // ตรวจสอบโหมดมืด/สว่างเริ่มต้น
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            lucide.createIcons();
+        }
+
+        // สลับโหมดมืด/สว่าง
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.setAttribute('data-lucide', 'moon');
+            } else {
+                html.classList.add('dark');
+                icon.setAttribute('data-lucide', 'sun');
+            }
+            lucide.createIcons();
+        }
+
+        // การจัดการปุ่มล้างคำค้นหาในช่อง Input
+        const searchInput = document.getElementById('search-input');
+        const clearBtn = document.getElementById('clear-btn');
+        searchInput.addEventListener('input', () => {
+            if (searchInput.value.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        });
+
+        function clearSearch() {
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            searchInput.focus();
+        }
+
+        // จัดการการเปลี่ยนหน้าจอ (Views)
+        function showView(viewId) {
+            ['home-view', 'loading-view', 'article-view', 'error-view'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const heroTitle = document.getElementById('hero-title');
+            const heroSubtitle = document.getElementById('hero-subtitle');
+            const quickTags = document.getElementById('quick-tags');
+
+            if (viewId === 'home-view') {
+                heroTitle.classList.remove('hidden');
+                heroSubtitle.classList.remove('hidden');
+                quickTags.classList.remove('hidden');
+            } else {
+                heroTitle.classList.add('hidden');
+                heroSubtitle.classList.add('hidden');
+                quickTags.classList.add('hidden');
+            }
+        }
+
+        function showHome() {
+            showView('home-view');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ค้นหาจากปุ่มลัดหรือการ์ดหมวดหมู่
+        function searchTopic(topic) {
+            searchInput.value = topic;
+            clearBtn.classList.remove('hidden');
+            performSearch(topic);
+        }
+
+        // จัดการเมื่อกด Submit ฟอร์มค้นหา
+        function handleSearch(event) {
+            event.preventDefault();
+            const query = searchInput.value.trim();
+            if (!query) return;
+            performSearch(query);
+        }
+
+        // ฟังก์ชันเรียกใช้งาน Gemini API พร้อม Google Search Grounding
+        async function performSearch(query) {
+            showView('loading-view');
+            saveToHistory(query);
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const systemPrompt = `คุณคือ "OmniPedia" สารานุกรมอัจฉริยะภาษาไทยที่มีความรู้ระดับผู้เชี่ยวชาญและครอบคลุมทุกเรื่องบนโลก
+หน้าที่ของคุณคือเขียนบทความสารานุกรมฉบับสมบูรณ์ที่ **ละเอียดลึกซึ้งและยาวกว่าปกติ 3 เท่า** โดยยังคงความถูกต้อง กระชับ อ่านง่าย และเป็นกลางเกี่ยวกับหัวข้อที่ผู้ใช้ค้นหา
+กรุณาจัดรูปแบบคำตอบด้วย Markdown ที่สวยงาม โดยใช้โครงสร้างที่ครอบคลุมอย่างน้อย 6-7 หัวข้อใหญ่ดังนี้:
+- ย่อหน้าแรก: บทนำและคำจำกัดความที่ครอบคลุม สรุปใจความสำคัญว่าสิ่งนี้คืออะไร มีความสำคัญอย่างไรในภาพรวม
+- ### ประวัติความเป็นมาและจุดเริ่มต้น: เล่าลำดับเหตุการณ์ จุดกำเนิด หรือที่มาอย่างละเอียด
+- ### โครงสร้าง องค์ประกอบ หรือหลักการสำคัญ: อธิบายกลไก รายละเอียดเชิงลึก หรือลักษณะเฉพาะ (ใช้ bullet points แจกแจงให้ชัดเจน)
+- ### วิวัฒนาการ การพัฒนา หรือประเภทต่างๆ: แบ่งประเภท ยุคสมัย หรือการเปลี่ยนแปลงตั้งแต่อดีตจนถึงปัจจุบัน
+- ### ผลกระทบ ความสำคัญ และบทบาทในโลกปัจจุบัน: วิเคราะห์ว่าสิ่งนี้ส่งผลต่อมนุษยชาติ สังคม วิทยาศาสตร์ หรือวัฒนธรรมอย่างไร
+- ### ข้อเท็จจริงน่ารู้และเกร็ดความรู้พิเศษ: รวบรวมข้อมูลที่น่าสนใจ สถิติ หรือเรื่องราวที่หลายคนอาจไม่เคยรู้ (ใช้ bullet points)
+- ### บทสรุปและมุมมองในอนาคต: สรุปภาพรวมและแนวโน้มที่อาจเกิดขึ้นต่อไป
+- ภาษาที่ใช้ควรเป็นภาษาไทยที่สละสลวย เป็นทางการแต่อ่านสนุกและเข้าใจง่าย`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `ขอข้อมูลสารานุกรมฉบับละเอียดเชิงลึกเรื่อง: ${query}` }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const markdownText = candidate.content.parts[0].text;
+                    
+                    // ดึงแหล่งอ้างอิงจาก Grounding Metadata
+                    let sources = [];
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attr => ({
+                                uri: attr.web?.uri,
+                                title: attr.web?.title
+                            }))
+                            .filter(src => src.uri && src.title);
+                    }
+
+                    renderArticle(query, markdownText, sources);
+                } else {
+                    throw new Error("ไม่พบข้อมูลบทความจากระบบ");
+                }
+            } catch (error) {
+                document.getElementById('error-message').textContent = "ขออภัย เกิดข้อผิดพลาดในการดึงข้อมูล กรุณาลองค้นหาใหม่อีกครั้ง";
+                showView('error-view');
+            }
+        }
+
+        // Exponential Backoff สำหรับการเรียก API
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status !== 429 && res.status < 500) return res;
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+            }
+            throw new Error("Failed after retries");
+        }
+
+        // แปลง Markdown เบื้องต้นเป็น HTML ที่สวยงาม
+        function parseSimpleMarkdown(md) {
+            let html = md
+                // ป้องกัน XSS เบื้องต้น
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                // แปลงหัวข้อ ### และ ##
+                .replace(/^### (.*$)/gim, '<h3 class="text-slate-900 dark:text-white">$1</h3>')
+                .replace(/^## (.*$)/gim, '<h3 class="text-slate-900 dark:text-white">$1</h3>')
+                // ตัวหนา
+                .replace(/\*\*(.*?)\*\*/gim, '<strong class="font-semibold text-slate-900 dark:text-white">$1</strong>')
+                // รายการ Bullet
+                .replace(/^\* (.*$)/gim, '<li>$1</li>')
+                .replace(/^- (.*$)/gim, '<li>$1</li>');
+
+            // จัดกลุ่ม <li> ให้อยู่ใน <ul>
+            html = html.replace(/(<li>.*<\/li>)/gims, (match) => {
+                return `<ul>${match}</ul>`;
+            });
+
+            // แปลงบรรทัดใหม่เป็นย่อหน้า
+            const lines = html.split('\n');
+            const result = [];
+            for (let line of lines) {
+                line = line.trim();
+                if (!line) continue;
+                if (line.startsWith('<h3') || line.startsWith('<ul') || line.startsWith('<li') || line.startsWith('</ul')) {
+                    result.push(line);
+                } else {
+                    result.push(`<p>${line}</p>`);
+                }
+            }
+            return result.join('\n');
+        }
+
+        // แสดงผลบทความ
+        function renderArticle(title, markdownText, sources) {
+            document.getElementById('article-title').textContent = title;
+            document.getElementById('article-content').innerHTML = parseSimpleMarkdown(markdownText);
+
+            // เริ่มสร้างรูปภาพประกอบ 3 รูปตามหัวข้อ
+            generateArticleImages(title);
+
+            const sourcesSection = document.getElementById('sources-section');
+            const sourcesList = document.getElementById('sources-list');
+            sourcesList.innerHTML = '';
+
+            if (sources && sources.length > 0) {
+                // ลบ URL ซ้ำ
+                const uniqueSources = Array.from(new Map(sources.map(item => [item.uri, item])).values()).slice(0, 5);
+                uniqueSources.forEach(src => {
+                    const a = document.createElement('a');
+                    a.href = src.uri;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors max-w-xs truncate';
+                    a.innerHTML = `<i data-lucide="external-link" class="w-3 h-3 shrink-0"></i><span class="truncate">${src.title}</span>`;
+                    sourcesList.appendChild(a);
+                });
+                sourcesSection.classList.remove('hidden');
+            } else {
+                sourcesSection.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+            showView('article-view');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // สร้างรูปภาพประกอบ 3 รูปสำหรับบทความโดยใช้ Gemini 3.1 Flash Image
+        async function generateArticleImages(topic) {
+            const grid = document.getElementById('article-images-grid');
+            const prompts = [
+                {
+                    label: "ภาพรวมและมุมมองหลัก",
+                    text: `Educational encyclopedia illustration of "${topic}", wide shot overview, photorealistic, high detail, crisp lighting, museum quality, no text`
+                },
+                {
+                    label: "รายละเอียดและองค์ประกอบ",
+                    text: `Detailed close-up view showing structure, texture, or key features of "${topic}", scientific photography style, sharp focus, studio lighting, no text`
+                },
+                {
+                    label: "บริบทและบรรยากาศ",
+                    text: `Atmospheric contextual scene representing the history, environment, or impact of "${topic}", cinematic educational photography, vibrant natural colors, no text`
+                }
+            ];
+
+            // แสดง Loading Skeleton 3 ช่องทันที
+            grid.innerHTML = prompts.map((p, idx) => `
+                <div id="img-card-${idx}" class="relative aspect-video sm:aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center p-4 text-center">
+                    <i data-lucide="loader-2" class="w-6 h-6 text-indigo-500 animate-spin mb-2"></i>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">กำลังสร้างภาพที่ ${idx + 1}/3<br><span class="opacity-75">${p.label}</span></span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+            // เรียกสร้างภาพทั้ง 3 รูปพร้อมกัน
+            prompts.forEach(async (p, idx) => {
+                const card = document.getElementById(`img-card-${idx}`);
+                try {
+                    const payload = {
+                        contents: [{ role: 'user', parts: [{ text: p.text }] }],
+                        generationConfig: {
+                            responseModalities: ['IMAGE'],
+                            imageConfig: { aspectRatio: "4:3" }
+                        }
+                    };
+                    const res = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    const part = data?.candidates?.[0]?.content?.parts?.find(item => item.inlineData);
+
+                    if (part && card) {
+                        const imgUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+                        card.className = "group relative aspect-video sm:aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-sm";
+                        card.innerHTML = `
+                            <img src="${imgUrl}" alt="${topic} - ${p.label}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 via-slate-900/30 to-transparent p-3 pt-6">
+                                <p class="text-[11px] font-medium text-white/95 truncate">${p.label}</p>
+                            </div>
+                        `;
+                    } else if (card) {
+                        card.innerHTML = `<span class="text-xs text-slate-400">ไม่สามารถโหลดภาพที่ ${idx + 1} ได้</span>`;
+                    }
+                } catch (err) {
+                    if (card) {
+                        card.innerHTML = `<span class="text-xs text-slate-400">ไม่สามารถโหลดภาพที่ ${idx + 1} ได้</span>`;
+                    }
+                }
+            });
+        }
+
+        // คัดลอกเนื้อหาบทความ
+        function copyArticle() {
+            const title = document.getElementById('article-title').textContent;
+            const content = document.getElementById('article-content').innerText;
+            const fullText = `${title}\n\n${content}`;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = fullText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                const copyText = document.getElementById('copy-text');
+                copyText.textContent = "คัดลอกแล้ว!";
+                setTimeout(() => {
+                    copyText.textContent = "คัดลอกบทความ";
+                }, 2000);
+            } catch (err) {
+                console.error('ไม่สามารถคัดลอกได้', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // ระบบประวัติการค้นหา (Local Storage)
+        function saveToHistory(query) {
+            let history = JSON.parse(localStorage.getItem('omnipedia_history') || '[]');
+            history = history.filter(item => item !== query);
+            history.unshift(query);
+            if (history.length > 15) history.pop();
+            localStorage.setItem('omnipedia_history', JSON.stringify(history));
+        }
+
+        function toggleHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            if (modal.classList.contains('hidden')) {
+                renderHistory();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const history = JSON.parse(localStorage.getItem('omnipedia_history') || '[]');
+            list.innerHTML = '';
+
+            if (history.length === 0) {
+                list.innerHTML = `<p class="text-center text-slate-500 dark:text-slate-400 py-6 text-sm">ยังไม่มีประวัติการค้นหา</p>`;
+                return;
+            }
+
+            history.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-colors';
+                btn.innerHTML = `<span class="flex items-center gap-2.5 truncate"><i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i><span class="truncate">${item}</span></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>`;
+                btn.onclick = () => {
+                    toggleHistoryModal();
+                    searchTopic(item);
+                };
+                list.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('omnipedia_history');
+            renderHistory();
+        }
+    </script>
+</body>
+</html>
